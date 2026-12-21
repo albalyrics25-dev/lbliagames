@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>1H1B 合言葉で対戦（テスト版）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .ol-code { font-size: 44px; letter-spacing: 10px; font-weight: 700; color: #f6d36b; }
+    .ol-input { font: inherit; font-size: 32px; letter-spacing: 8px; width: 7em; text-align: center; padding: 6px; border-radius: 10px; border: 2px solid #c9a06a; }
+    .ol-note { font-size: 13px; color: var(--chalk-dim); }
+    .ol-err { color: #f28b82; min-height: 1.4em; }
+    .ol-away { background: #fff4d6; color: #6a4a10; border-radius: 10px; padding: 8px; margin: 0 0 8px; font-size: 14px; text-align: center; }
+    .ol-away[hidden] { display: none; }
+    .ol-head { display: flex; justify-content: space-between; align-items: center; }
+    .ol-mode { font-size: 13px; background: rgba(0,0,0,0.25); border-radius: 8px; padding: 2px 8px; }
+    .ol-fairy { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; flex: none; background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.4); }
+    .ol-fairy:empty { visibility: hidden; }
+    .ol-fairy img { width: 100%; height: 100%; object-fit: cover; }
+    .ol-toast { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 50; background: #fffdf2; color: #3b2614; border: 3px solid #f6d36b; border-radius: 16px; padding: 14px 22px; font-size: 22px; white-space: nowrap; min-width: 220px; font-weight: 700; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,0.5); animation: ol-pop 0.3s ease-out; }
+    .ol-toast[hidden] { display: none; }
+    .ol-toast small { display: block; font-size: 14px; font-weight: 400; white-space: normal; }
+    @keyframes ol-pop { from { transform: translate(-50%, -50%) scale(0.7); opacity: 0; } to { transform: translate(-50%, -50%); opacity: 1; } }
+    .ol-result-fairy { display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .ol-result-fairy img { height: 120px; }
+    .ol-result-fairy img:not([src]) { display: none; }
+    .ol-bubble { background: #fff; color: #3b2614; border-radius: 12px; padding: 6px 10px; font-size: 14px; max-width: 60%; }
+    .ol-bubble:empty { display: none; }
+    .ol-steps { text-align: left; margin: 0; padding: 10px 12px 10px 28px; background: rgba(0,0,0,0.22); border-radius: 10px; font-size: 14px; line-height: 1.6; }
+    .ol-steps li { margin: 2px 0; }
+    .ol-info { font: 11px sans-serif; color: rgba(255,255,255,0.45); text-align: center; margin: 10px 0 0; word-break: break-all; }
+    .ol-big { font-size: 40px; font-weight: 700; margin: 8px 0; }
+    /* コールボタンまでスクロールしなくていいように（2026-12-12 テスターさん「1回ずつスクロールがめんどくさい」）
+       ・コールの記録は高さを決めて、中だけスクロール（新しい行が見えるように自動で下へ）
+       ・コールボタンは画面の下にいつも見える */
+    #ol-play .histories { height: 150px; min-height: 0; }
+    #ol-call { position: sticky; bottom: 8px; z-index: 6; box-shadow: 0 4px 14px rgba(0,0,0,0.55); }
+  </style>
+</head>
+<body>
+  <main class="board" id="app">
+
+    <section class="screen" id="ol-top">
+      <h2>🔑 合言葉で対戦（テスト版）</h2>
+      <p>ゲーム友達と、4けたの「合言葉」でつながって対戦できます。名前・電話番号・メールアドレスは要りません。</p>
+      <ol class="ol-steps">
+        <li><b>1人目</b>：「部屋を作る」を押す → 出てきた<b>4けたの合言葉</b>を、友達にチャットなどで送る</li>
+        <li><b>2人目</b>：このページを開いて、合言葉を入れて「部屋に入る」</li>
+        <li>2人とも<b>秘密の数字</b>を決める → <b>サイコロ</b>をふる → 2人とも「対戦スタート」で始まり！</li>
+        <li>あとはいつもの対戦と同じ。交代でコールして、先に4Hを出したほうの勝ち</li>
+      </ol>
+      <button class="btn primary" id="ol-create" type="button">部屋を作る（合言葉をもらう）</button>
+      <p>または、友達から聞いた合言葉を入れる</p>
+      <input class="ol-input" id="ol-code-in" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="0000" aria-label="合言葉">
+      <button class="btn" id="ol-join" type="button">部屋に入る</button>
+      <p class="ol-err" id="ol-err"></p>
+      <p class="ol-note">※テスト版です。やり取りするのは合言葉・秘密の数字・コールした数字・H/Bの結果だけです（Googleのサーバー〔Firebase〕を通ります）。自分の秘密の数字は、対戦が終わるまで相手の画面には出ません（テスト版のため、詳しい人ならのぞける作りです。友達どうしで遊んでね）。</p>
+      <a class="btn ghost" href="./">ゲームのトップへ</a>
+    </section>
+
+    <p class="ol-away" id="ol-away" hidden></p>
+
+    <section class="screen" id="ol-wait" hidden>
+      <h2>部屋ができました</h2>
+      <p>この合言葉を友達に伝えてね</p>
+      <p class="ol-code" id="ol-code"></p>
+      <p id="ol-wait-msg">友達が入るのを待っています…</p>
+      <button class="btn ghost" data-ol-quit type="button">やめる</button>
+    </section>
+
+    <section class="screen" id="ol-secret" hidden>
+      <h2>秘密の数字を決めよう</h2>
+      <p class="ol-note">0〜9を1回ずつ使った4けた（先頭は0以外）</p>
+      <div class="slots" id="ol-secret-slots"></div>
+      <p class="msg" id="ol-secret-msg"></p>
+      <div class="keypad" data-ol-keypad="secret"></div>
+      <button class="btn" id="ol-secret-random" type="button">🎲 おまかせ</button>
+      <button class="btn primary" id="ol-secret-ok" type="button">この数字で決定</button>
+      <p id="ol-secret-wait" hidden>相手が数字を決めるのを待っています…</p>
+      <button class="btn ghost" data-ol-quit type="button">やめる</button>
+    </section>
+
+    <section class="screen" id="ol-dice" hidden>
+      <h2>先攻・後攻を決めよう</h2>
+      <div class="dice-row">
+        <div><p>あなた</p><div class="die" id="ol-die-me">?</div></div>
+        <div class="vs">VS</div>
+        <div><p id="ol-dice-opp-name">相手</p><div class="die" id="ol-die-op">?</div></div>
+      </div>
+      <p class="msg big" id="ol-dice-msg"></p>
+      <button class="btn primary" id="ol-roll" type="button">🎲 サイコロをふる</button>
+      <button class="btn primary" id="ol-start" type="button" hidden>対戦スタート</button>
+      <p id="ol-start-wait" hidden>相手が「対戦スタート」を押すのを待っています…</p>
+    </section>
+
+    <section class="screen" id="ol-play" hidden>
+      <div class="ol-head">
+        <span class="ol-mode">🔑 友達と対戦</span>
+        <button class="btn ghost tiny" id="ol-sound" type="button" aria-label="音をオフにする">🔊</button>
+      </div>
+      <div class="turn-box">
+        <span class="ol-fairy" id="ol-fairy-me" aria-hidden="true"></span>
+        <span class="turn" id="ol-turn">あなたのターン</span>
+        <span class="tr"><span class="timer" id="ol-timer">⏱ 60</span><span class="round" id="ol-round"></span></span>
+        <span class="ol-fairy" id="ol-fairy-op" aria-hidden="true"></span>
+      </div>
+      <div class="ol-toast" id="ol-toast" hidden></div>
+      <div class="my-secret">🔒 あなたの秘密の数字：<span id="ol-my-secret"></span></div>
+      <div class="histories">
+        <div class="hist"><h3>あなたのコール</h3><ol id="ol-hist-me"></ol></div>
+        <div class="hist"><h3 id="ol-hist-op-title">相手のコール</h3><ol id="ol-hist-op"></ol></div>
+      </div>
+      <div class="memo">
+        <p class="memo-pick-hint" id="ol-memo-hint" hidden>▼ 予想する数字をえらんでね（もう一度押すと消す）</p>
+        <h3 id="ol-memo-title">📝 メモ用<span class="memo-note">（答えには入りません）</span><small class="memo-how">タップで ○→×→空</small></h3>
+        <div class="memo-row" id="ol-memo"></div>
+        <div class="pos-memo">
+          <span class="pm-label">場所の予想</span>
+          <span class="pm-cells" id="ol-pm-cells"></span>
+          <button class="pm-use" id="ol-pm-use" type="button">答えに入れる</button>
+        </div>
+      </div>
+      <p class="input-label">✏ 答えを入力<small class="input-how">枠をタップすると、その場所に入るよ</small></p>
+      <div class="slots" id="ol-guess-slots"></div>
+      <p class="msg" id="ol-play-msg"></p>
+      <div class="keypad" data-ol-keypad="guess"></div>
+      <button class="btn primary" id="ol-call" type="button">コールする</button>
+      <button class="btn ghost tiny" id="ol-giveup" type="button">あきらめる</button>
+      <p class="ol-note">別のアプリに切り替えても、このページに戻れば続きから遊べます</p>
+    </section>
+
+    <section class="screen" id="ol-over" hidden>
+      <p class="ol-big" id="ol-result"></p>
+      <div class="ol-result-fairy"><img id="ol-result-fairy" alt=""><p class="ol-bubble" id="ol-result-line"></p></div>
+      <p id="ol-result-detail"></p>
+      <div class="histories" id="ol-over-hist">
+        <div class="hist"><h3>あなたのコール</h3><ol id="ol-over-me"></ol></div>
+        <div class="hist"><h3 id="ol-over-op-title">相手のコール</h3><ol id="ol-over-op"></ol></div>
+      </div>
+      <button class="btn primary" id="ol-back" type="button">もう一度（新しい合言葉）</button>
+      <a class="btn ghost" href="./">ゲームのトップへ</a>
+    </section>
+
+    <p class="ol-info" id="ol-info"></p>
+  </main>
+  <script src="game.js"></script>
+  <script src="characters.js"></script>
+  <script src="sound.js"></script>
+  <script src="bgm.js"></script>
+  <script src="online_core.js"></script>
+  <script src="online_config.js"></script>
+  <script type="module" src="online.js"></script>
+</body>
+</html>

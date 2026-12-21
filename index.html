@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>1H1B ルミナリア学園</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Shippori+Mincho:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1f3a2c">
+  <link rel="apple-touch-icon" href="assets/app_icon_180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/app_icon_192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="1H1B">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script>
+    // 動かないところがあったら、画面の下に出す（社長に写真を撮ってもらい、リアが直すため。2026-12-11）
+    (function () {
+      var shown = 0;
+      function show(msg) {
+        if (shown++ > 4) return;
+        var add = function () {
+          var box = document.getElementById("err-box");
+          if (!box) { box = document.createElement("div"); box.id = "err-box"; box.className = "err-box"; box.innerHTML = "<b>うまく動かないところがありました。この画面を写真に撮ってリアに送ってね</b>"; box.addEventListener("click", function () { box.remove(); }); document.body.appendChild(box); }
+          var p = document.createElement("div"); p.textContent = msg; box.appendChild(p);
+        };
+        if (document.body) add(); else document.addEventListener("DOMContentLoaded", add);
+      }
+      window.addEventListener("error", function (e) { show((e.message || "エラー") + " ／ " + String(e.filename || "").split("/").pop() + ":" + (e.lineno || "") + " ／ " + (navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches) ? "アプリ" : "ブラウザ")); });
+      window.addEventListener("unhandledrejection", function (e) { var r = e.reason; if (r && (r.name === "NotAllowedError" || r.name === "AbortError")) return; show("（待ち）" + (r && r.message ? r.message : String(r))); });
+    })();
+  </script>
+</head>
+<body>
+  <div class="splash" id="splash" role="img" aria-label="1H1B ルミナリア学園 登校中">
+    <img src="assets/loading.webp" alt="">
+  </div>
+  <main class="board" id="app">
+
+    <section class="screen" id="screen-title">
+      <div class="title-view">
+        <img class="title-bg" src="assets/title_bg.webp" alt="ルミナリア学園の正門" draggable="false">
+        <div class="title-overlay">
+          <h1 class="logo">1H<span class="pink">1</span>B</h1>
+          <p class="school ribbon">✿ ルミナリア学園 ✿</p>
+        </div>
+      </div>
+      <p class="catch">相手の<wbr>秘密の数字を<wbr>当てよう！</p>
+      <div class="fairy-talk title-talk"><span class="avatar big floaty" id="title-fairy" aria-hidden="true"></span><span class="bubble" id="title-bubble">いっしょにがんばろうね！</span></div>
+      <p class="partner-name" id="title-partner"></p>
+      <div class="menu">
+        <button class="btn primary" id="start-btn" type="button">🏠 はじめる</button>
+        <div class="row sound-row">
+          <button class="btn ghost small" id="sound-btn" type="button">🔊 音：オン</button>
+          <button class="btn ghost small" id="bgm-btn" type="button">🎵 BGM：オン</button>
+        </div>
+        <button class="btn ghost" data-go="howto">🔰 あそびかた</button>
+        <button class="btn ghost" data-go="rules">？ ルール</button>
+      </div>
+      <div class="row">
+        <button class="btn ghost small" data-go="about">ℹ このゲームについて</button>
+        <button class="btn ghost small" id="install-btn" type="button" hidden>📲 ホーム画面に置く</button>
+        <a class="btn ghost small feedback-link" href="#" target="_blank" rel="noopener" hidden>💌 感想を送る</a>
+      </div>
+      <p class="note">体験版 v0.1</p>
+    </section>
+
+    <section class="screen" id="screen-room" hidden>
+      <h2>🏠 寮の部屋</h2>
+      <div class="room-view" id="room-view">
+        <img class="room-bg" src="assets/room_base.webp" alt="寮の自分の部屋" draggable="false">
+        <div id="room-furniture"></div>
+        <span class="room-bubble" id="room-bubble"></span>
+        <span class="avatar room-fairy" id="room-fairy" aria-hidden="true"></span>
+        <img class="room-wand" id="room-wand" alt="" hidden draggable="false">
+        <img class="room-figure" id="room-figure" alt="" hidden draggable="false">
+        <button class="room-chest" id="room-chest" type="button" hidden aria-label="宝箱を開ける">
+          <img class="chest-closed" src="assets/chest_closed.webp" alt="" draggable="false">
+          <img class="chest-open" src="assets/chest_open.webp" alt="" draggable="false">
+          <img class="chest-wand" id="chest-wand" alt="" draggable="false">
+          <span class="chest-hint">タップ！</span>
+        </button>
+        <span class="bond-meter" id="bond-meter"></span>
+        <button class="profile-card" id="profile-card" type="button" aria-label="プロフィール（生徒と名前を変える）">
+          <span class="avatar profile-face" id="profile-face" aria-hidden="true"></span>
+          <span class="profile-text">
+            <span class="profile-name" id="profile-name"></span>
+            <span class="profile-rank" id="profile-rank"></span>
+            <span class="profile-mate" id="profile-mate" hidden></span>
+            <span class="profile-bar" aria-hidden="true"><i id="profile-bar-fill"></i></span>
+            <small class="profile-next" id="profile-next"></small>
+          </span>
+        </button>
+      </div>
+      <div class="menu room-menu">
+        <button class="btn primary" data-go="battle-setup">🏫 学校へ行く</button>
+        <div class="row room-row">
+          <button class="btn small" data-go="practice" id="room-practice">✎ 練習</button>
+          <button class="btn small" data-go="partner">🧚 妖精</button>
+          <button class="btn small" data-go="stats">📋 成績</button>
+        </div>
+        <div class="row room-row locked-row">
+          <button class="btn ghost small" type="button" disabled>👗<br>着せ替え<br><small>🔒準備中</small></button>
+          <button class="btn small" type="button" data-go="shop">🛍<br>ショップ</button>
+          <button class="btn small" type="button" data-go="collection">📖<br>コレクション</button>
+        </div>
+        <div class="row room-row">
+          <a class="btn ghost small" href="online.html">🔑 友達と対戦</a>
+          <button class="btn ghost small" data-go="avatar">🧑 生徒を変える</button>
+          <button class="btn ghost small" data-go="title">タイトルへ</button>
+        </div>
+        <div class="row room-row">
+          <a class="btn small tourney-btn" href="tournament.html">🏆 週末大会 <small>土曜21時</small></a>
+        </div>
+        <div class="row room-row">
+          <button class="btn ghost small" id="cloud-btn" type="button">☁<br>データを守る</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-howto" hidden>
+      <h2>🔰 あそびかた</h2>
+      <div class="howto-fairies" id="howto-fairies" aria-hidden="true"></div>
+      <div class="howto-card" id="howto-card"></div>
+      <div class="dots" id="howto-dots" aria-hidden="true"></div>
+      <div class="row">
+        <button class="btn ghost" id="howto-prev" type="button">もどる</button>
+        <button class="btn primary" id="howto-next" type="button">つぎへ</button>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-partner" hidden>
+      <h2>パートナー妖精を選んでね</h2>
+      <p class="note-strong" id="partner-intro">まずは4人の中から好きな妖精を選んでね！光と闇の妖精は、あとで特別な条件で仲間にできるよ！</p>
+      <div class="partner-grid" id="partner-grid"></div>
+      <div class="bond-panel-title">✦ 妖精との絆 ✦</div>
+      <div class="bond-panel" id="bond-panel"></div>
+      <h3>特別な妖精（あとで解放）</h3>
+      <div class="partner-grid locked" id="partner-locked"></div>
+      <button class="btn" data-go="home" id="partner-back">もどる</button>
+    </section>
+
+    <section class="screen" id="screen-avatar" hidden>
+      <h2>あなたの生徒を選んでね</h2>
+      <p class="note-strong avatar-intro">ルミナリア学園へ<wbr>ようこそ！<wbr>あなたも<wbr>学園の生徒になって、<wbr>数字当てで<wbr>対戦しよう！<br><small>あとで<wbr>寮の部屋から<wbr>変えられます</small></p>
+      <div class="partner-grid" id="avatar-grid"></div>
+      <button class="btn ghost small" data-go="name" id="avatar-name-btn" hidden>✏ 名前を変える</button>
+      <button class="btn" data-go="home" id="avatar-back">もどる</button>
+    </section>
+
+    <section class="screen" id="screen-name" hidden>
+      <h2>あなたの名前は？</h2>
+      <p class="note-strong avatar-intro">パートナーの<wbr>妖精が、<wbr>あなたを<wbr>名前で<wbr>呼んでくれます。<br><small>ニックネームで<wbr>入れてね（本名は<wbr>入れないでね）。<wbr>8文字まで。<wbr>この端末の<wbr>中だけに<wbr>保存します。</small></p>
+      <input class="name-input" id="name-input" type="text" maxlength="8" autocomplete="off" placeholder="ニックネーム" aria-label="ニックネーム（8文字まで）">
+      <p class="msg" id="name-msg"></p>
+      <div class="row">
+        <button class="btn ghost" id="name-skip" type="button">あとで決める</button>
+        <button class="btn primary" id="name-ok" type="button">決定</button>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-collection" hidden>
+      <h2>📖 コレクション</h2>
+      <p class="note-strong">妖精との絆が100回になると、その妖精のフィギュアがもらえるよ！</p>
+      <div class="figure-shelf" id="figure-shelf"></div>
+      <button class="btn" data-go="home" type="button">もどる</button>
+    </section>
+
+    <section class="screen" id="screen-rules" hidden>
+      <h2>ルール</h2>
+      <ul class="rules">
+        <li>0〜9の数字を1回ずつ使った<b>4桁</b>の数字を当てます。</li>
+        <li>先頭に0は使えません。</li>
+        <li><b class="hit">H（ヒット）</b>：数字も場所も合っている数。</li>
+        <li><b class="blow">B（ブロー）</b>：数字はあるが場所がちがう数。</li>
+        <li>4Hで正解！</li>
+        <li>対戦では、先攻・後攻をサイコロで決めます。</li>
+        <li>1回のターンは<b>60秒</b>。時間切れでターンはスキップ。</li>
+        <li>同じラウンドでお互いに4Hなら<b>引き分け</b>。</li>
+      </ul>
+      <button class="btn ghost small" data-go="howto">🔰 あそびかたを見る</button>
+      <p class="credit">音楽：Alba</p>
+      <button class="btn" data-go="title">もどる</button>
+    </section>
+
+    <section class="screen" id="screen-about" hidden>
+      <h2>このゲームについて</h2>
+      <div class="about">
+        <p><b>1H1B ルミナリア学園</b>　体験版 v0.1</p>
+        <p>L'BLia（ルブリア）のオリジナルゲームです。いまはコンピューターとの対戦と練習モードを遊べます。</p>
+        <h3>これから追加予定</h3>
+        <ul>
+          <li>自分のアバター（制服や髪型を選べる「自分の部屋」）</li>
+          <li>ネット対戦</li>
+        </ul>
+        <h3>データの保存について</h3>
+        <ul>
+          <li>成績・パートナー妖精・音の設定は、<b>この端末のブラウザの中だけ</b>に保存します。ほかの場所へは送りません。</li>
+          <li>名前・メールアドレスなどの個人情報は集めていません。</li>
+          <li>文字の表示に Google Fonts を使っているため、ページを開くと Google のサーバーから文字のデータを読み込みます。</li>
+          <li>ブラウザの履歴やサイトのデータを消すと、成績も消えます。</li>
+        </ul>
+        <div class="feedback-section" hidden>
+          <h3>感想・ご意見</h3>
+          <p>感想フォームから送れます（名前・住所・学校名・会社名・メールアドレスなど、個人が分かることは書かないでください）。感想フォームは Google フォームを使っています。送った内容は Google のサービスに保存されます。</p>
+          <a class="btn small feedback-link" href="#" target="_blank" rel="noopener" hidden>💌 感想を送る</a>
+        </div>
+        <h3>クレジット</h3>
+        <ul>
+          <li>企画・制作：L'BLia</li>
+          <li>音楽：Alba</li>
+          <li>イラスト：画像生成AIを使って制作しています</li>
+        </ul>
+      </div>
+      <button class="btn" data-go="title">もどる</button>
+    </section>
+
+    <section class="screen" id="screen-shop" hidden>
+      <h2>🛍 学園ショップ</h2>
+      <div class="shop-top"><span class="shop-coin" id="shop-coin">🪙 0</span><span class="shop-hint">コインは進級するともらえるよ</span></div>
+      <button class="btn small ad-coin" id="ad-coin-btn" type="button" hidden>🎬 広告を見て 🪙10 もらう</button>
+      <div class="shop-tabs" role="tablist">
+        <button class="shop-tab on" type="button" data-tab="small">小物</button>
+        <button class="shop-tab" type="button" data-tab="flower">お花</button>
+        <button class="shop-tab" type="button" data-tab="plant">植物</button>
+        <button class="shop-tab" type="button" data-tab="plush">ぬいぐるみ</button>
+        <button class="shop-tab" type="button" data-tab="room">模様替え</button>
+      </div>
+      <div class="shop-grid" id="shop-grid"></div>
+      <p class="shop-msg" id="shop-msg" aria-live="polite"></p>
+      <div class="confirm" id="shop-confirm" hidden>
+        <p id="shop-confirm-text"></p>
+        <div class="row">
+          <button class="btn small" id="shop-no" type="button">やめる</button>
+          <button class="btn small primary" id="shop-yes" type="button">買う</button>
+        </div>
+      </div>
+      <button class="btn" data-go="room">寮の部屋へ</button>
+    </section>
+    <section class="screen" id="screen-stats" hidden>
+      <h2>成績</h2>
+      <div class="stats" id="stats-body"></div>
+      <button class="btn" data-go="home">もどる</button>
+      <button class="btn ghost small" id="reset-btn" type="button">成績をリセット</button>
+      <div class="confirm" id="reset-confirm" hidden>
+        <p>成績をすべて消します。元に戻せません。よろしいですか？</p>
+        <div class="row">
+          <button class="btn small" id="reset-no" type="button">やめる</button>
+          <button class="btn small danger" id="reset-yes" type="button">消す</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-battle-setup" hidden>
+      <div class="class-view">
+        <img class="class-bg" src="assets/classroom.webp" alt="教室の黒板" draggable="false">
+        <div class="class-opp" id="class-opp" role="img" aria-label="" hidden></div>
+        <div class="class-board">
+          <h2>対戦の準備</h2>
+          <div class="slots" id="secret-slots"></div>
+        </div>
+      </div>
+      <div class="opp-pick" id="opp-pick" role="radiogroup" aria-label="対戦相手"></div>
+      <p class="opp-pick-label" id="opp-pick-label"></p>
+      <p class="chest-remind" id="chest-remind" hidden>🎁 寮の部屋に宝箱があるよ！ <button class="btn tiny" data-go="room" type="button">開けに行く</button></p>
+      <p class="hint">🔒 相手に<wbr>当てられないように、<wbr>あなたの<wbr><b>秘密の数字</b>（4桁）を<wbr>決めよう。<br><small>相手には<wbr>見えません。<wbr>相手も<wbr>秘密の数字を<wbr>決めています！</small></p>
+      <p class="msg" id="setup-msg"></p>
+      <div class="keypad" data-keypad="secret"></div>
+      <div class="row">
+        <button class="btn small" id="secret-random">おまかせ</button>
+        <label class="level" hidden>対戦相手
+          <select id="cpu-level"></select>
+        </label>
+      </div>
+      <div class="row">
+        <button class="btn ghost" data-go="home">もどる</button>
+        <button class="btn primary" id="secret-ok">決定してサイコロ</button>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-dice" hidden>
+      <h2>先攻・後攻を決めよう</h2>
+      <div class="dice-stage" aria-hidden="true">
+        <div class="ds-me" id="ds-me"></div>
+        <div class="ds-vs">VS</div>
+        <div class="ds-opp" id="ds-opp"></div>
+      </div>
+      <div class="dice-row">
+        <div><p>あなた</p><div class="die" id="die-player">?</div></div>
+        <div class="vs">VS</div>
+        <div><p id="dice-opp-name">相手</p><div class="die" id="die-cpu">?</div></div>
+      </div>
+      <p class="msg big" id="dice-msg"></p>
+      <button class="btn primary" id="dice-roll">サイコロをふる</button>
+      <button class="btn primary" id="dice-start" hidden>対戦スタート</button>
+    </section>
+
+    <div class="coach" id="coach" hidden role="note">
+      <p id="coach-text"></p>
+      <div class="coach-btns"><button type="button" class="coach-skip" id="coach-skip">説明をとばす</button><button type="button" class="coach-next" id="coach-next" hidden>次へ</button></div>
+    </div>
+
+    <section class="screen" id="screen-play" hidden>
+      <header class="play-head">
+        <span class="mode-label" id="mode-label">対戦中！</span>
+        <span class="head-actions">
+          <button class="btn ghost tiny" id="sound-btn2" type="button" aria-label="音をオフにする">🔊</button>
+          <button class="btn ghost tiny" id="giveup-btn">あきらめる</button>
+          <button class="btn tiny" id="newgame-btn">NEW GAME</button>
+          <button class="btn ghost tiny" data-go="home">もどる</button>
+        </span>
+      </header>
+
+      <div class="turn-box" id="turn-box">
+        <span class="avatar small" id="play-fairy" aria-hidden="true"></span>
+        <span class="turn" id="turn-label">あなたのターン</span>
+        <span class="tr"><span class="timer" id="timer">⏱ 60</span><span class="round" id="round-label"></span></span>
+        <span class="avatar small" id="play-opp" aria-hidden="true"></span>
+      </div>
+
+      <div class="prac-level" id="prac-level" hidden>
+        <span class="pl-label">練習：</span>
+        <button type="button" data-len="2">2けた</button>
+        <button type="button" data-len="3">3けた</button>
+        <button type="button" data-len="4">4けた</button>
+      </div>
+
+      <div class="my-secret" id="my-secret-box">
+        🔒 あなたの秘密の数字：<span id="my-secret"></span>
+      </div>
+
+      <div class="play-middle">
+        <div class="histories">
+          <div class="hist">
+            <h3>あなたのコール</h3>
+            <ol id="hist-player"></ol>
+          </div>
+          <div class="hist" id="hist-cpu-box">
+            <h3 id="hist-cpu-title">相手のコール</h3>
+            <ol id="hist-cpu"></ol>
+          </div>
+        </div>
+        <div class="memo">
+          <p class="memo-pick-hint" id="memo-pick-hint" hidden>▼ 予想する数字をえらんでね（もう一度押すと消す）</p>
+          <h3 id="memo-title">📝 メモ用<span class="memo-note">（答えには入りません）</span><small class="memo-how">タップで ○→×→空</small></h3>
+          <div class="memo-row" id="memo"></div>
+          <div class="pos-memo">
+            <span class="pm-label">場所の予想</span>
+            <span class="pm-cells" id="pm-cells"></span>
+            <button class="pm-use" id="pm-use" type="button">答えに入れる</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="play-input">
+        <p class="input-label">✏ 答えを入力<small class="input-how">枠をタップすると、その場所に入るよ</small></p>
+        <div class="slots" id="guess-slots"></div>
+        <p class="msg" id="play-msg"></p>
+        <div class="keypad" data-keypad="guess"></div>
+        <button class="btn primary" id="call-btn">コールする</button>
+      </div>
+    </section>
+
+    <div class="overlay" id="cert-overlay" hidden>
+      <div class="result-card cert-card" role="dialog" aria-label="もらった賞状">
+        <p class="fa-title">🎓 もらった賞状</p>
+        <div class="cert-list" id="cert-list"></div>
+        <p class="note" id="cert-empty">進級テストで先生に勝つと、賞状が届くよ</p>
+        <button class="btn" id="cert-close" type="button">とじる</button>
+      </div>
+    </div>
+    <div class="cert-big" id="cert-big" hidden aria-label="賞状（タップでとじる）"></div>
+    <div class="overlay" id="cloud-overlay" hidden>
+      <div class="result-card" role="dialog" aria-label="データを守る">
+        <p class="fa-title">☁ データを守る</p>
+        <p class="note">Googleアカウントでログインすると、学年・コイン・買った物などの記録がネットにも保存されます。スマホを替えても、別の端末でも続きから遊べます。ログインしなくても、今までどおり遊べます。</p>
+        <p id="cloud-who"></p>
+        <div id="cloud-choose" hidden>
+          <p><b>この端末とネットで、記録がちがいます。どちらを使いますか？</b><br><small>選ばなかったほうの記録は消えます</small></p>
+          <p id="cloud-local"></p>
+          <p id="cloud-remote"></p>
+          <div class="row">
+            <button class="btn small" id="cloud-use-local" type="button">この端末</button>
+            <button class="btn small" id="cloud-use-remote" type="button">ネット</button>
+          </div>
+        </div>
+        <p class="msg" id="cloud-status" aria-live="polite"></p>
+        <button class="btn primary" id="cloud-login" type="button">Googleでログイン</button>
+        <button class="btn ghost small" id="cloud-out" type="button" hidden>ログアウト</button>
+        <button class="btn" id="cloud-close" type="button">とじる</button>
+      </div>
+    </div>
+    <div class="overlay" id="install-help" hidden>
+      <div class="result-card" role="dialog" aria-label="ホーム画面に置く方法">
+        <p class="fa-title">📲 ホーム画面に置く</p>
+        <p id="install-text"></p>
+        <p class="note">ホーム画面のアイコンから開くと、アプリのように画面いっぱいで遊べます。成績はこれまでどおり、この端末に保存されます。</p>
+        <button class="btn" id="install-close" type="button">とじる</button>
+      </div>
+    </div>
+    <div class="overlay" id="gift-overlay" hidden>
+      <div class="result-card" role="dialog" aria-label="プレゼント">
+        <p class="fa-title">🎁 100コインが届いたよ</p>
+        <p>第1回 週末大会の記念に、みんなに🪙100コインをプレゼント！<br>大会の参加や、ショップで使えるよ。</p>
+        <button class="btn" id="gift-close" type="button">受け取る</button>
+      </div>
+    </div>
+    <div class="overlay" id="fairy-arrive" hidden>
+      <div class="result-card fa-card" role="dialog" aria-label="新しい妖精">
+        <p class="fa-title" id="fa-title">✦ 新しい妖精 ✦</p>
+        <img id="fa-img" class="fa-img" alt="" draggable="false">
+        <p class="fa-name" id="fa-name"></p>
+        <p class="fa-line" id="fa-line"></p>
+        <p class="note" id="fa-note">「妖精」の画面で、パートナーに選べるようになりました。</p>
+        <button class="btn primary" id="fa-ok" type="button">うれしい！</button>
+      </div>
+    </div>
+    <div class="overlay" id="bond-overlay" hidden>
+      <div class="result-card bond-sheet" role="dialog" aria-label="妖精との絆">
+        <div class="bond-panel-title">✦ 妖精との絆 ✦</div>
+        <div class="bond-panel" id="bond-panel-room"></div>
+        <p class="note">絆は妖精ごとに記録されます。パートナーを変えても消えません。</p>
+        <button class="btn" id="bond-overlay-close" type="button">とじる</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="result" hidden>
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
+      <div class="result-card">
+        <img class="result-logo" id="result-logo" alt="" hidden draggable="false">
+        <p class="result-title" id="result-title"></p>
+        <p id="result-detail"></p>
+        <div class="fairy-talk"><span class="avatar" id="result-fairy" aria-hidden="true"></span><span class="bubble" id="result-bubble"></span></div>
+        <div class="fairy-talk opp" id="result-opp-row"><span class="bubble" id="result-opp-bubble"></span><span class="avatar" id="result-opp" aria-hidden="true"></span></div>
+        <div class="chest-notice" id="chest-notice" hidden>
+          <img src="assets/chest_closed.webp" alt="" draggable="false">
+          <p><b>🎁 宝箱が届いたよ！</b><br>寮の部屋で開けてね</p>
+          <button class="btn primary small" id="chest-go" type="button">🏠 寮の部屋へ</button>
+        </div>
+        <div class="feedback-ask" id="feedback-ask" hidden>
+          <p>よかったら、遊んだ感想を教えてね！</p>
+          <a class="btn small feedback-link" id="feedback-ask-link" href="#" target="_blank" rel="noopener">💌 感想を送る</a>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="result-again">もう一度</button>
+          <button class="btn" id="result-close">結果を見る</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="game.js"></script>
+  <script src="characters.js"></script>
+  <script src="certificate.js"></script>
+  <script src="sound.js"></script>
+  <script src="bgm.js"></script>
+  <script src="main.js"></script>
+  <script src="online_config.js"></script>
+  <script src="cloud.js"></script>
+</body>
+</html>
